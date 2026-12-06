@@ -61,141 +61,153 @@
   <div class="overlay-backdrop min-h-screen flex flex-col flex-1">
 
     <!-- ===================================================================== -->
-    <!-- 1. TELA DE LOGIN DIRETA (ABERTURA DO SISTEMA) -->
+    <!-- CABEÇALHO PÚBLICO + BOTÃO DE BONEQUINHO (LOGIN / MODO EDIÇÃO) -->
     <!-- ===================================================================== -->
-    <main id="login-screen" class="flex-1 flex items-center justify-center p-4">
-      <form onsubmit="submitMinistroLogin(event)" class="bg-slate-950/95 w-full max-w-sm border border-slate-800 p-7 shadow-2xl flex flex-col gap-5">
-        <div class="border-b border-slate-800 pb-4">
-          <p class="font-mono-tech text-[10px] uppercase tracking-widest text-destaque">// sistema dedicado de escalas</p>
-          <h1 id="login-church-name" class="text-xl font-extrabold uppercase tracking-tight text-white mt-1">ESCALAS SANTUARIO</h1>
-          <p class="text-xs text-slate-400 mt-1">Entre com seu usuário e senha de ministro para gerenciar e sincronizar as escalas.</p>
+    <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800">
+      <div class="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="nav-church-name" class="text-sm sm:text-base font-extrabold tracking-wider uppercase text-white truncate">ESCALAS SANTUARIO</span>
+            <span id="mode-status-badge" class="px-2 py-0.5 bg-slate-900 border border-slate-700 text-slate-300 font-mono-tech text-[10px] uppercase shrink-0">Visualização</span>
+          </div>
+          <p id="logged-user-badge" style="display:none;" class="font-mono-tech text-[11px] text-emerald-400 truncate"></p>
         </div>
 
-        <div>
-          <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1">Usuário</label>
-          <input id="login-user" type="text" required autocomplete="username" placeholder="usuario" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 text-xs text-white focus:border-sky-400 outline-none" />
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="refreshAllData(true)" title="Atualizar escalas" class="px-3 py-2 border border-slate-700 hover:border-slate-500 bg-slate-900 text-xs font-mono-tech text-slate-200 flex items-center gap-1.5 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span class="hidden sm:inline">Atualizar</span>
+          </button>
+
+          <!-- BOTÃO DO BONEQUINHO (ABRE LOGIN SE DESLOGADO, OU ALTERNA EDIÇÃO/SAIR SE LOGADO) -->
+          <button id="btn-person-login" onclick="handlePersonButtonClick()" title="Acesso do Ministro para editar escalas" class="px-3 py-2 border border-slate-700 hover:border-sky-400 bg-slate-900 text-slate-200 hover:text-sky-300 flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+            </svg>
+            <span id="btn-person-label" class="text-xs font-mono-tech hidden sm:inline">Editar</span>
+          </button>
+
+          <button id="btn-logout-ministro" style="display:none;" onclick="logoutMinistro()" class="px-3 py-2 border border-red-800/70 bg-red-950/40 hover:bg-red-900/50 text-xs font-mono-tech text-red-300 transition">
+            Sair
+          </button>
         </div>
-
-        <div>
-          <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1">Senha</label>
-          <input id="login-pass" type="password" required autocomplete="current-password" placeholder="••••" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 text-xs text-white focus:border-sky-400 outline-none" />
-        </div>
-
-        <p id="login-error-detail" style="display:none;" class="text-xs font-mono-tech text-red-300 bg-red-950/60 border border-red-800 p-2.5"></p>
-
-        <button type="submit" class="w-full py-3 bg-destaque text-slate-950 text-xs font-bold uppercase tracking-wider hover:opacity-90 transition">
-          Acessar Gestor de Escalas
-        </button>
-
-        <p class="text-[11px] font-mono-tech text-slate-500 text-center">
-          Sincronizado com o portal principal
-        </p>
-      </form>
-    </main>
+      </div>
+    </header>
 
     <!-- ===================================================================== -->
-    <!-- 2. PAINEL DEDICADO DE ESCALAS (APÓS LOGIN) -->
+    <!-- CONTEÚDO PRINCIPAL (ABRE DIRETO NAS ESCALAS PRONTAS) -->
     <!-- ===================================================================== -->
-    <div id="app-workspace" style="display:none;" class="flex-1 flex flex-col">
+    <main class="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-8 py-6 sm:py-8 pb-20 flex flex-col gap-6">
 
-      <!-- CABEÇALHO -->
-      <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800">
-        <div class="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span id="nav-church-name" class="text-sm sm:text-base font-extrabold tracking-wider uppercase text-white truncate">SANTUÁRIO DA FÉ</span>
-              <span class="px-2 py-0.5 bg-sky-500/15 border border-sky-400/40 text-destaque font-mono-tech text-[10px] uppercase shrink-0">Escalas</span>
-            </div>
-            <p id="logged-user-badge" class="font-mono-tech text-[11px] text-emerald-400 truncate"></p>
-          </div>
-
-          <div class="flex items-center gap-2 shrink-0">
-            <button onclick="refreshAllData(true)" title="Sincronizar com o banco" class="px-3 py-2 border border-slate-700 hover:border-slate-500 bg-slate-900 text-xs font-mono-tech text-slate-200 flex items-center gap-1.5 transition">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-              </svg>
-              <span class="hidden sm:inline">Atualizar</span>
-            </button>
-
-            <button onclick="logoutMinistro()" class="px-3.5 py-2 border border-red-800/70 bg-red-950/40 hover:bg-red-900/50 text-xs font-mono-tech text-red-300 transition">
-              Sair
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <!-- CONTEÚDO PRINCIPAL -->
-      <main class="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-8 py-8 pb-20 flex flex-col gap-6">
-
-        <!-- BARRA DE MINISTÉRIOS + NAVEGAÇÃO DE MÊS -->
-        <div class="card-dark p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="flex flex-wrap gap-2">
-            <button id="min-btn-danca" onclick="switchEscalaMinisterio('danca')" class="px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-sky-400 bg-sky-500/15 text-white transition">
-              Dança
-            </button>
-            <button id="min-btn-diaconato" onclick="switchEscalaMinisterio('diaconato')" class="px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-slate-700 bg-slate-950 text-slate-400 hover:text-white transition">
-              Diaconato
-            </button>
-            <button id="min-btn-salinha" onclick="switchEscalaMinisterio('salinha')" class="px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-slate-700 bg-slate-950 text-slate-400 hover:text-white transition">
-              Salinha
-            </button>
-          </div>
-
-          <div class="flex items-center justify-between md:justify-end gap-2">
-            <button onclick="changeMonth(-1)" class="px-3.5 py-2 border border-slate-700 hover:border-slate-500 text-xs font-mono-tech text-slate-200">← Mês Anterior</button>
-            <span id="month-label" class="text-xs sm:text-sm font-mono-tech font-bold capitalize text-white px-3 text-center min-w-[140px]">Mês / Ano</span>
-            <button onclick="changeMonth(1)" class="px-3.5 py-2 border border-slate-700 hover:border-slate-500 text-xs font-mono-tech text-slate-200">Próximo Mês →</button>
-          </div>
+      <!-- BARRA DE MINISTÉRIOS + NAVEGAÇÃO DE MÊS -->
+      <div class="card-dark p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap gap-2">
+          <button id="min-btn-danca" onclick="switchEscalaMinisterio('danca')" class="px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-sky-400 bg-sky-500/15 text-white transition">
+            Dança
+          </button>
+          <button id="min-btn-diaconato" onclick="switchEscalaMinisterio('diaconato')" class="px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-slate-700 bg-slate-950 text-slate-400 hover:text-white transition">
+            Diaconato
+          </button>
+          <button id="min-btn-salinha" onclick="switchEscalaMinisterio('salinha')" class="px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-slate-700 bg-slate-950 text-slate-400 hover:text-white transition">
+            Salinha
+          </button>
         </div>
 
-        <!-- CALENDÁRIO INTERATIVO DE EDIÇÃO -->
-        <section class="card-dark p-5 sm:p-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4 mb-5">
-            <div>
-              <h2 id="escala-workspace-title" class="text-base sm:text-lg font-bold text-white">Gerenciar Escala — Dança</h2>
-              <p id="escala-workspace-sub" class="text-xs text-slate-400 mt-0.5">Clique em qualquer dia para editar, adicionar escalados ou copiar a escala de outro dia.</p>
-            </div>
-            <button onclick="openCopyDayModal(null)" class="px-3.5 py-2 bg-sky-500/15 border border-sky-400/60 hover:bg-sky-500/25 text-sky-300 text-xs font-mono-tech font-bold transition">
-              ⎘ Copiar Dia para Outra Data
-            </button>
-          </div>
+        <div class="flex items-center justify-between md:justify-end gap-2">
+          <button onclick="changeMonth(-1)" class="px-3.5 py-2 border border-slate-700 hover:border-slate-500 text-xs font-mono-tech text-slate-200">← Mês Anterior</button>
+          <span id="month-label" class="text-xs sm:text-sm font-mono-tech font-bold capitalize text-white px-3 text-center min-w-[140px]">Mês / Ano</span>
+          <button onclick="changeMonth(1)" class="px-3.5 py-2 border border-slate-700 hover:border-slate-500 text-xs font-mono-tech text-slate-200">Próximo Mês →</button>
+        </div>
+      </div>
 
-          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-mono-tech text-slate-400 mb-2">
-            <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+      <!-- =================================================================== -->
+      <!-- 1. TABELA DE ESCALAS PRONTAS (SEMPRE VISÍVEL LOGO AO ABRIR) -->
+      <!-- =================================================================== -->
+      <section class="card-dark overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-mono-tech text-[10px] uppercase text-destaque">// escala oficial do mês</p>
+            <h1 id="public-table-title" class="text-base sm:text-lg font-bold text-white">Escala — Dança</h1>
           </div>
-          <div id="admin-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
-        </section>
-
-        <!-- PRÉ-VISUALIZAÇÃO DA TABELA EXATAMENTE COMO APARECE NO PORTAL PÚBLICO -->
-        <section class="card-dark overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p class="font-mono-tech text-[10px] uppercase text-destaque">// pré-visualização sincronizada</p>
-              <h3 id="preview-table-title" class="text-sm sm:text-base font-bold text-white">Como aparece no Portal Principal — Dança</h3>
-            </div>
+          <div class="flex items-center gap-3">
             <span id="preview-count-badge" class="font-mono-tech text-[11px] text-slate-400">0 dia(s) escalado(s)</span>
           </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead id="escala-table-head"></thead>
-              <tbody id="escala-table-body" class="divide-y divide-slate-800 text-xs sm:text-sm"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <div id="escala-danca-aviso" class="card-dark border border-sky-400/50 p-4 text-center">
-          <p class="text-xs sm:text-sm font-medium text-slate-200 uppercase leading-relaxed">
-            <strong class="text-destaque">ATENÇÃO:</strong> ESTAR OBRIGATORIAMENTE DE LEGGING E COLLANT! CHEGAR COM 15 MIN DE ANTECEDÊNCIA E, NA SEMANA QUE FOR DANÇAR, TIRAR UM TEMPO PARA OUVIR OS LOUVORES E SE CONECTAR COM DEUS.
-          </p>
         </div>
 
-      </main>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead id="escala-table-head"></thead>
+            <tbody id="escala-table-body" class="divide-y divide-slate-800 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </section>
 
-      <footer class="border-t border-slate-800/80 py-4 px-4 sm:px-8 text-center text-xs font-mono-tech text-slate-500">
-        <span id="footer-church-name">Santuário da Fé</span> — Gestor de Escalas Sincronizado
-      </footer>
-    </div>
+      <!-- AVISO FIXO DA DANÇA -->
+      <div id="escala-danca-aviso" class="card-dark border border-sky-400/50 p-4 text-center">
+        <p class="text-xs sm:text-sm font-medium text-slate-200 uppercase leading-relaxed">
+          <strong class="text-destaque">ATENÇÃO:</strong> ESTAR OBRIGATORIAMENTE DE LEGGING E COLLANT! CHEGAR COM 15 MIN DE ANTECEDÊNCIA E, NA SEMANA QUE FOR DANÇAR, TIRAR UM TEMPO PARA OUVIR OS LOUVORES E SE CONECTAR COM DEUS.
+        </p>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- 2. PAINEL DE EDIÇÃO (SÓ APARECE QUANDO O MINISTRO FAZ LOGIN NO BONEQUINHO) -->
+      <!-- =================================================================== -->
+      <section id="admin-editor-section" style="display:none;" class="card-dark p-5 sm:p-6 border-sky-400/50">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4 mb-5">
+          <div>
+            <p class="font-mono-tech text-[10px] uppercase text-emerald-400">// modo de edição ativo</p>
+            <h2 id="escala-workspace-title" class="text-base sm:text-lg font-bold text-white">Editar Calendário — Dança</h2>
+            <p id="escala-workspace-sub" class="text-xs text-slate-400 mt-0.5">Clique em qualquer dia abaixo (ou na tabela acima) para alterar escalados, veste ou copiar de outro dia.</p>
+          </div>
+          <button onclick="openCopyDayModal(null)" class="px-3.5 py-2 bg-sky-500/15 border border-sky-400/60 hover:bg-sky-500/25 text-sky-300 text-xs font-mono-tech font-bold transition">
+            ⎘ Copiar Dia para Outra Data
+          </button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-mono-tech text-slate-400 mb-2">
+          <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+        </div>
+        <div id="admin-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+      </section>
+
+    </main>
+
+    <footer class="border-t border-slate-800/80 py-4 px-4 sm:px-8 text-center text-xs font-mono-tech text-slate-500">
+      <span id="footer-church-name">ESCALAS SANTUARIO</span> — Sincronizado com o portal principal
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE LOGIN DO MINISTRO (ABRE AO CLICAR NO BONEQUINHO) -->
+  <!-- ===================================================================== -->
+  <div id="modal-ministro-login" style="display:none;" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <form onsubmit="submitMinistroLogin(event)" class="bg-slate-950 w-full max-w-sm border border-slate-800 p-6 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <p class="font-mono-tech text-[10px] uppercase text-destaque">// acesso restrito</p>
+          <h3 class="font-mono-tech text-sm font-bold text-white">Entrar para Modificar Escala</h3>
+        </div>
+        <button type="button" onclick="closeLoginModal()" class="w-7 h-7 border border-slate-800 text-slate-400 hover:text-white text-xs">✕</button>
+      </div>
+
+      <div>
+        <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1">Usuário</label>
+        <input id="login-user" type="text" required autocomplete="username" placeholder="usuario" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 text-xs text-white focus:border-sky-400 outline-none" />
+      </div>
+
+      <div>
+        <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1">Senha</label>
+        <input id="login-pass" type="password" required autocomplete="current-password" placeholder="••••" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 text-xs text-white focus:border-sky-400 outline-none" />
+      </div>
+
+      <p id="login-error-detail" style="display:none;" class="text-xs font-mono-tech text-red-300 bg-red-950/60 border border-red-800 p-2.5"></p>
+
+      <button type="submit" class="w-full py-2.5 bg-destaque text-slate-950 text-xs font-bold uppercase tracking-wider hover:opacity-90 transition">
+        Liberar Modo Edição
+      </button>
+    </form>
   </div>
 
   <!-- ===================================================================== -->
@@ -357,21 +369,21 @@
     const ESCALA_META = {
       danca: {
         label: "Dança",
-        workspaceTitle: "Gerenciar Escala — Dança",
-        workspaceSub: "Clique em um dia do calendário para definir escalados, veste do dia, observação ou copiar de outra data.",
-        previewTitle: "Como aparece no Portal Principal — Dança"
+        publicTitle: "Escala — Dança",
+        workspaceTitle: "Editar Calendário — Dança",
+        workspaceSub: "Clique em qualquer dia abaixo (ou na tabela acima) para alterar escalados, veste ou copiar de outro dia."
       },
       diaconato: {
         label: "Diaconato",
-        workspaceTitle: "Gerenciar Escala — Diaconato",
-        workspaceSub: "Defina os membros em Organização, Recepção, Apoio Frente e Mesa ou copie de outro culto.",
-        previewTitle: "Como aparece no Portal Principal — Diaconato"
+        publicTitle: "Escala — Diaconato",
+        workspaceTitle: "Editar Calendário — Diaconato",
+        workspaceSub: "Clique em qualquer dia abaixo (ou na tabela acima) para editar Organização, Recepção, Apoio Frente e Mesa."
       },
       salinha: {
         label: "Salinha",
-        workspaceTitle: "Gerenciar Escala — Salinha",
-        workspaceSub: "Defina os escalados e observações do ministério infantil (Salinha).",
-        previewTitle: "Como aparece no Portal Principal — Salinha"
+        publicTitle: "Escala — Salinha",
+        workspaceTitle: "Editar Calendário — Salinha",
+        workspaceSub: "Clique em qualquer dia abaixo (ou na tabela acima) para editar escalados e observações da Salinha."
       }
     };
 
@@ -399,6 +411,7 @@
       window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
     }
 
+    // ABRE DIRETO NAS ESCALAS PRONTAS E RESTAURA SESSÃO DO MINISTRO SE JÁ ESTIVER LOGADO
     window.addEventListener("DOMContentLoaded", async () => {
       const savedSession = localStorage.getItem("igreja_ministro_session");
       if (savedSession) {
@@ -410,48 +423,57 @@
         }
       }
 
-      await loadSiteTheme();
-
-      if (isAuthenticated()) {
-        showAuthenticatedWorkspace();
-        await refreshAllData(false);
-      } else {
-        showLoginScreen();
-      }
+      updateAuthUI();
+      await refreshAllData(false);
     });
 
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && isAuthenticated()) {
+      if (document.visibilityState === "visible") {
         refreshAllData(false);
       }
     });
 
-    function showLoginScreen() {
-      showEl("app-workspace", false);
-      showEl("login-screen", true, "flex");
-    }
+    function updateAuthUI() {
+      const logged = isAuthenticated();
+      const badge = document.getElementById("mode-status-badge");
+      const userText = document.getElementById("logged-user-badge");
+      const btnPerson = document.getElementById("btn-person-login");
+      const btnPersonLabel = document.getElementById("btn-person-label");
 
-    function showAuthenticatedWorkspace() {
-      showEl("login-screen", false);
-      showEl("app-workspace", true, "flex");
-      document.getElementById("logged-user-badge").textContent = `${currentMinistro.nome} (@${currentMinistro.usuario})`;
-    }
-
-    async function loadSiteTheme() {
-      try {
-        const { data } = await sb.from("igreja_config").select("*");
-        siteConfig = {};
-        (data || []).forEach(row => { siteConfig[row.chave] = row.valor; });
-        const name = siteConfig.church_name || "SANTUÁRIO DA FÉ";
-        document.getElementById("login-church-name").textContent = name;
-        document.getElementById("nav-church-name").textContent = name;
-        document.getElementById("footer-church-name").textContent = name;
-        document.body.style.backgroundImage = siteConfig.bg_url ? `url("${siteConfig.bg_url}")` : "";
-        if (siteConfig.color_primary) document.documentElement.style.setProperty("--cor-primaria", siteConfig.color_primary);
-        if (siteConfig.color_accent) document.documentElement.style.setProperty("--cor-destaque", siteConfig.color_accent);
-      } catch (err) {
-        console.error("Erro ao carregar tema:", err);
+      if (logged) {
+        badge.textContent = "Modo Edição";
+        badge.className = "px-2 py-0.5 bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 font-mono-tech text-[10px] uppercase shrink-0";
+        userText.textContent = `${currentMinistro.nome} (@${currentMinistro.usuario})`;
+        showEl("logged-user-badge", true);
+        showEl("btn-logout-ministro", true, "inline-block");
+        showEl("admin-editor-section", true, "block");
+        btnPerson.className = "px-3 py-2 border border-emerald-400/60 bg-emerald-500/15 text-emerald-300 flex items-center gap-1.5 transition";
+        btnPersonLabel.textContent = "Editando";
+      } else {
+        badge.textContent = "Visualização";
+        badge.className = "px-2 py-0.5 bg-slate-900 border border-slate-700 text-slate-300 font-mono-tech text-[10px] uppercase shrink-0";
+        showEl("logged-user-badge", false);
+        showEl("btn-logout-ministro", false);
+        showEl("admin-editor-section", false);
+        btnPerson.className = "px-3 py-2 border border-slate-700 hover:border-sky-400 bg-slate-900 text-slate-200 hover:text-sky-300 flex items-center gap-1.5 transition";
+        btnPersonLabel.textContent = "Editar";
       }
+    }
+
+    function handlePersonButtonClick() {
+      if (isAuthenticated()) {
+        const editor = document.getElementById("admin-editor-section");
+        if (editor) editor.scrollIntoView({ behavior: "smooth", block: "start" });
+        showToast("Modo de edição já está ativo. Clique em qualquer dia para alterar.");
+      } else {
+        showEl("login-error-detail", false);
+        showEl("modal-ministro-login", true, "flex");
+        setTimeout(() => document.getElementById("login-user").focus(), 50);
+      }
+    }
+
+    function closeLoginModal() {
+      showEl("modal-ministro-login", false);
     }
 
     async function submitMinistroLogin(e) {
@@ -481,17 +503,22 @@
 
       currentMinistro = { id: data.id, nome: data.nome, usuario: data.usuario, cargo: data.cargo };
       localStorage.setItem("igreja_ministro_session", JSON.stringify(currentMinistro));
-      showAuthenticatedWorkspace();
-      await refreshAllData(false);
-      showToast(`Bem-vindo(a), ${currentMinistro.nome}.`);
+      document.getElementById("login-pass").value = "";
+      closeLoginModal();
+      updateAuthUI();
+      renderPreviewTable();
+      renderAdminCalendar();
+      showToast(`Modo edição liberado para ${currentMinistro.nome}.`);
+      const editor = document.getElementById("admin-editor-section");
+      if (editor) editor.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function logoutMinistro() {
       currentMinistro = null;
       localStorage.removeItem("igreja_ministro_session");
-      document.getElementById("login-pass").value = "";
-      showLoginScreen();
-      showToast("Sessão encerrada.");
+      updateAuthUI();
+      renderPreviewTable();
+      showToast("Saiu do modo de edição.");
     }
 
     async function logMinistroAction(acao) {
@@ -500,7 +527,6 @@
     }
 
     async function refreshAllData(feedback = true) {
-      if (!isAuthenticated()) return;
       try {
         const [cfgRes, escRes] = await Promise.all([
           sb.from("igreja_config").select("*"),
@@ -509,9 +535,6 @@
 
         siteConfig = {};
         (cfgRes.data || []).forEach(row => { siteConfig[row.chave] = row.valor; });
-        const name = siteConfig.church_name || "SANTUÁRIO DA FÉ";
-        document.getElementById("nav-church-name").textContent = name;
-        document.getElementById("footer-church-name").textContent = name;
         document.body.style.backgroundImage = siteConfig.bg_url ? `url("${siteConfig.bg_url}")` : "";
         if (siteConfig.color_primary) document.documentElement.style.setProperty("--cor-primaria", siteConfig.color_primary);
         if (siteConfig.color_accent) document.documentElement.style.setProperty("--cor-destaque", siteConfig.color_accent);
@@ -530,10 +553,10 @@
         });
 
         switchEscalaMinisterio(currentEscalaMinisterio);
-        if (feedback) showToast("Escalas sincronizadas.");
+        if (feedback) showToast("Escalas atualizadas.");
       } catch (err) {
         console.error("Erro Supabase:", err);
-        showToast("Erro ao sincronizar com o banco.");
+        showToast("Erro ao carregar escalas.");
       }
     }
 
@@ -550,7 +573,8 @@
 
     function parseEscalaMinistros(str) {
       if (!str) return [];
-      return str.split(/[,;&|/\n]+/).map(s => s.trim()).filter(Boolean);
+      return str.split(/[,;&|/
+]+/).map(s => s.trim()).filter(Boolean);
     }
 
     function toIsoDate(y, m, d) {
@@ -634,30 +658,123 @@
       });
 
       const meta = ESCALA_META[min];
+      document.getElementById("public-table-title").textContent = meta.publicTitle;
       document.getElementById("escala-workspace-title").textContent = meta.workspaceTitle;
       document.getElementById("escala-workspace-sub").textContent = meta.workspaceSub;
-      document.getElementById("preview-table-title").textContent = meta.previewTitle;
       showEl("escala-danca-aviso", min === "danca", "block");
 
-      renderAdminCalendar();
       renderPreviewTable();
+      if (isAuthenticated()) renderAdminCalendar();
     }
 
     function changeMonth(delta) {
       currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() + delta, 1);
-      renderAdminCalendar();
       renderPreviewTable();
+      if (isAuthenticated()) renderAdminCalendar();
     }
 
     // =========================================================================
-    // CALENDÁRIO ADMINISTRATIVO E TABELA SINCRONIZADA
+    // TABELA PÚBLICA DE ESCALAS PRONTAS
     // =========================================================================
-    function renderAdminCalendar() {
+    function renderPreviewTable() {
       const min = currentEscalaMinisterio;
       const mapAtual = escalaMap[min] || {};
       const y = currentViewDate.getFullYear();
       const m = currentViewDate.getMonth();
       document.getElementById("month-label").textContent = currentViewDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const rows = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = toIsoDate(y, m, d);
+        const item = mapAtual[iso];
+        if (hasEscalaContent(item, min)) {
+          const wd = new Date(y, m, d).toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+          rows.push({ d, iso, wd, ...item });
+        }
+      }
+
+      document.getElementById("preview-count-badge").textContent = `${rows.length} dia(s) escalado(s)`;
+      const thead = document.getElementById("escala-table-head");
+      const tbody = document.getElementById("escala-table-body");
+      const canEdit = isAuthenticated();
+      const rowInteractiveClass = canEdit ? "hover:bg-slate-900/70 cursor-pointer" : "hover:bg-slate-900/40";
+
+      if (min === "diaconato") {
+        thead.innerHTML = `
+          <tr class="bg-slate-900/90 border-b border-slate-700 text-xs font-mono-tech uppercase text-slate-300">
+            <th class="py-3.5 px-4">Data</th>
+            <th class="py-3.5 px-4">Organização</th>
+            <th class="py-3.5 px-4">Recepção</th>
+            <th class="py-3.5 px-4">Apoio Frente</th>
+            <th class="py-3.5 px-4">Mesa</th>
+            <th class="py-3.5 px-4">Observação</th>
+          </tr>`;
+
+        tbody.innerHTML = rows.length
+          ? rows.map(r => {
+              const dObj = r.diaconato || {};
+              return `
+                <tr ${canEdit ? `onclick="openEscalaModal('${r.iso}', ${r.d})"` : ""} class="${rowInteractiveClass}">
+                  <td class="py-3.5 px-4 font-mono-tech font-bold text-white whitespace-nowrap">${String(r.d).padStart(2, "0")}/${String(m + 1).padStart(2, "0")} - <span class="capitalize">${r.wd}</span></td>
+                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.organizacao)}</td>
+                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.recepcao)}</td>
+                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.apoio_frente)}</td>
+                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.mesa)}</td>
+                  <td class="py-3.5 px-4 text-slate-300">${r.observacao || "—"}</td>
+                </tr>`;
+            }).join("")
+          : `<tr><td colspan="6" class="py-8 text-center text-xs font-mono-tech text-slate-500">// nenhuma data escalada no Diaconato neste mês</td></tr>`;
+        return;
+      }
+
+      if (min === "salinha") {
+        thead.innerHTML = `
+          <tr class="bg-slate-900/90 border-b border-slate-700 text-xs font-mono-tech uppercase text-slate-300">
+            <th class="py-3.5 px-5">Data</th>
+            <th class="py-3.5 px-5">Escalados</th>
+            <th class="py-3.5 px-5">Observação</th>
+          </tr>`;
+
+        tbody.innerHTML = rows.length
+          ? rows.map(r => `
+              <tr ${canEdit ? `onclick="openEscalaModal('${r.iso}', ${r.d})"` : ""} class="${rowInteractiveClass}">
+                <td class="py-3.5 px-5 font-mono-tech font-bold text-white whitespace-nowrap">${String(r.d).padStart(2, "0")}/${String(m + 1).padStart(2, "0")} - <span class="capitalize">${r.wd}</span></td>
+                <td class="py-3.5 px-5 text-slate-100 font-medium">${formatarNomesComE(r.ministros)}</td>
+                <td class="py-3.5 px-5 text-slate-300">${r.observacao || "—"}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="3" class="py-8 text-center text-xs font-mono-tech text-slate-500">// nenhuma data escalada na Salinha neste mês</td></tr>`;
+        return;
+      }
+
+      thead.innerHTML = `
+        <tr class="bg-slate-900/90 border-b border-slate-700 text-xs font-mono-tech uppercase text-slate-300">
+          <th class="py-3.5 px-5">Data</th>
+          <th class="py-3.5 px-5">Escalados</th>
+          <th class="py-3.5 px-5">Veste do Dia</th>
+          <th class="py-3.5 px-5">Observação</th>
+        </tr>`;
+
+      tbody.innerHTML = rows.length
+        ? rows.map(r => `
+            <tr ${canEdit ? `onclick="openEscalaModal('${r.iso}', ${r.d})"` : ""} class="${rowInteractiveClass}">
+              <td class="py-3.5 px-5 font-mono-tech font-bold text-white whitespace-nowrap">${String(r.d).padStart(2, "0")}/${String(m + 1).padStart(2, "0")} - <span class="capitalize">${r.wd}</span></td>
+              <td class="py-3.5 px-5 text-slate-100 font-medium">${formatarNomesComE(r.ministros)}</td>
+              <td class="py-3.5 px-5 text-slate-300">${r.vestes || "—"}</td>
+              <td class="py-3.5 px-5 text-slate-300">${r.observacao || "—"}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="4" class="py-8 text-center text-xs font-mono-tech text-slate-500">// nenhuma data escalada na Dança neste mês</td></tr>`;
+    }
+
+    // =========================================================================
+    // CALENDÁRIO ADMINISTRATIVO (SÓ RENDERIZA QUANDO LOGADO)
+    // =========================================================================
+    function renderAdminCalendar() {
+      if (!isAuthenticated()) return;
+      const min = currentEscalaMinisterio;
+      const mapAtual = escalaMap[min] || {};
+      const y = currentViewDate.getFullYear();
+      const m = currentViewDate.getMonth();
 
       const daysInMonth = new Date(y, m + 1, 0).getDate();
       const firstWd = new Date(y, m, 1).getDay();
@@ -702,93 +819,6 @@
           </button>`;
       }
       grid.innerHTML = html;
-    }
-
-    function renderPreviewTable() {
-      const min = currentEscalaMinisterio;
-      const mapAtual = escalaMap[min] || {};
-      const y = currentViewDate.getFullYear();
-      const m = currentViewDate.getMonth();
-
-      const daysInMonth = new Date(y, m + 1, 0).getDate();
-      const rows = [];
-      for (let d = 1; d <= daysInMonth; d++) {
-        const iso = toIsoDate(y, m, d);
-        const item = mapAtual[iso];
-        if (hasEscalaContent(item, min)) {
-          const wd = new Date(y, m, d).toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
-          rows.push({ d, iso, wd, ...item });
-        }
-      }
-
-      document.getElementById("preview-count-badge").textContent = `${rows.length} dia(s) escalado(s)`;
-      const thead = document.getElementById("escala-table-head");
-      const tbody = document.getElementById("escala-table-body");
-
-      if (min === "diaconato") {
-        thead.innerHTML = `
-          <tr class="bg-slate-900/90 border-b border-slate-700 text-xs font-mono-tech uppercase text-slate-300">
-            <th class="py-3.5 px-4">Data</th>
-            <th class="py-3.5 px-4">Organização</th>
-            <th class="py-3.5 px-4">Recepção</th>
-            <th class="py-3.5 px-4">Apoio Frente</th>
-            <th class="py-3.5 px-4">Mesa</th>
-            <th class="py-3.5 px-4">Observação</th>
-          </tr>`;
-
-        tbody.innerHTML = rows.length
-          ? rows.map(r => {
-              const dObj = r.diaconato || {};
-              return `
-                <tr onclick="openEscalaModal('${r.iso}', ${r.d})" class="hover:bg-slate-900/70 cursor-pointer">
-                  <td class="py-3.5 px-4 font-mono-tech font-bold text-white whitespace-nowrap">${String(r.d).padStart(2, "0")}/${String(m + 1).padStart(2, "0")} - <span class="capitalize">${r.wd}</span></td>
-                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.organizacao)}</td>
-                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.recepcao)}</td>
-                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.apoio_frente)}</td>
-                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.mesa)}</td>
-                  <td class="py-3.5 px-4 text-slate-300">${r.observacao || "—"}</td>
-                </tr>`;
-            }).join("")
-          : `<tr><td colspan="6" class="py-8 text-center text-xs font-mono-tech text-slate-500">// nenhuma data escalada no Diaconato neste mês</td></tr>`;
-        return;
-      }
-
-      if (min === "salinha") {
-        thead.innerHTML = `
-          <tr class="bg-slate-900/90 border-b border-slate-700 text-xs font-mono-tech uppercase text-slate-300">
-            <th class="py-3.5 px-5">Data</th>
-            <th class="py-3.5 px-5">Escalados</th>
-            <th class="py-3.5 px-5">Observação</th>
-          </tr>`;
-
-        tbody.innerHTML = rows.length
-          ? rows.map(r => `
-              <tr onclick="openEscalaModal('${r.iso}', ${r.d})" class="hover:bg-slate-900/70 cursor-pointer">
-                <td class="py-3.5 px-5 font-mono-tech font-bold text-white whitespace-nowrap">${String(r.d).padStart(2, "0")}/${String(m + 1).padStart(2, "0")} - <span class="capitalize">${r.wd}</span></td>
-                <td class="py-3.5 px-5 text-slate-100 font-medium">${formatarNomesComE(r.ministros)}</td>
-                <td class="py-3.5 px-5 text-slate-300">${r.observacao || "—"}</td>
-              </tr>`).join("")
-          : `<tr><td colspan="3" class="py-8 text-center text-xs font-mono-tech text-slate-500">// nenhuma data escalada na Salinha neste mês</td></tr>`;
-        return;
-      }
-
-      thead.innerHTML = `
-        <tr class="bg-slate-900/90 border-b border-slate-700 text-xs font-mono-tech uppercase text-slate-300">
-          <th class="py-3.5 px-5">Data</th>
-          <th class="py-3.5 px-5">Escalados</th>
-          <th class="py-3.5 px-5">Veste do Dia</th>
-          <th class="py-3.5 px-5">Observação</th>
-        </tr>`;
-
-      tbody.innerHTML = rows.length
-        ? rows.map(r => `
-            <tr onclick="openEscalaModal('${r.iso}', ${r.d})" class="hover:bg-slate-900/70 cursor-pointer">
-              <td class="py-3.5 px-5 font-mono-tech font-bold text-white whitespace-nowrap">${String(r.d).padStart(2, "0")}/${String(m + 1).padStart(2, "0")} - <span class="capitalize">${r.wd}</span></td>
-              <td class="py-3.5 px-5 text-slate-100 font-medium">${formatarNomesComE(r.ministros)}</td>
-              <td class="py-3.5 px-5 text-slate-300">${r.vestes || "—"}</td>
-              <td class="py-3.5 px-5 text-slate-300">${r.observacao || "—"}</td>
-            </tr>`).join("")
-        : `<tr><td colspan="4" class="py-8 text-center text-xs font-mono-tech text-slate-500">// nenhuma data escalada na Dança neste mês</td></tr>`;
     }
 
     // =========================================================================
@@ -904,7 +934,7 @@
       const suggestions = Array.from(allNames).filter(n => !currentEscalaMinistros.includes(n)).slice(0, 12);
       box.innerHTML = suggestions.length
         ? suggestions.map(n => `
-            <button type="button" onclick="quickAddEscalaName('${n.replace(/'/g, "\\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[11px] text-slate-300">
+            <button type="button" onclick="quickAddEscalaName('${n.replace(/'/g, "\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[11px] text-slate-300">
               + ${n}
             </button>`).join("")
         : "";
@@ -997,7 +1027,7 @@
         const suggestions = Array.from(roleNames).filter(n => !currentList.includes(n)).slice(0, 8);
         box.innerHTML = suggestions.length
           ? suggestions.map(n => `
-              <button type="button" onclick="quickAssignDiac('${r.key}','${n.replace(/'/g, "\\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[10px] text-slate-300">
+              <button type="button" onclick="quickAssignDiac('${r.key}','${n.replace(/'/g, "\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[10px] text-slate-300">
                 + ${n}
               </button>`).join("")
           : "";
