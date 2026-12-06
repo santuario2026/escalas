@@ -573,8 +573,7 @@
 
     function parseEscalaMinistros(str) {
       if (!str) return [];
-      return str.split(/[,;&|/
-]+/).map(s => s.trim()).filter(Boolean);
+      return str.split(/[,;&|/\r\n]+/).map(s => s.trim()).filter(Boolean);
     }
 
     function toIsoDate(y, m, d) {
@@ -934,7 +933,7 @@
       const suggestions = Array.from(allNames).filter(n => !currentEscalaMinistros.includes(n)).slice(0, 12);
       box.innerHTML = suggestions.length
         ? suggestions.map(n => `
-            <button type="button" onclick="quickAddEscalaName('${n.replace(/'/g, "\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[11px] text-slate-300">
+            <button type="button" data-nome="${n.replace(/"/g, "&quot;")}" onclick="quickAddEscalaName(this.dataset.nome)" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[11px] text-slate-300">
               + ${n}
             </button>`).join("")
         : "";
@@ -1027,7 +1026,7 @@
         const suggestions = Array.from(roleNames).filter(n => !currentList.includes(n)).slice(0, 8);
         box.innerHTML = suggestions.length
           ? suggestions.map(n => `
-              <button type="button" onclick="quickAssignDiac('${r.key}','${n.replace(/'/g, "\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[10px] text-slate-300">
+              <button type="button" data-role="${r.key}" data-nome="${n.replace(/"/g, "&quot;")}" onclick="quickAssignDiac(this.dataset.role, this.dataset.nome)" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[10px] text-slate-300">
                 + ${n}
               </button>`).join("")
           : "";
