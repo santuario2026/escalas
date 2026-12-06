@@ -1,0 +1,1231 @@
+escalas_html = '''<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SANTUÁRIO DA FÉ — Gestor de Escalas</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="logo.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Escalas — Santuário da Fé" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cor-primaria: #090d16;
+      --cor-destaque: #38bdf8;
+      --cor-superficie: rgba(15, 23, 42, 0.90);
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      border-radius: 0px !important;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--cor-primaria);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: #e2e8f0;
+    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+    .text-destaque { color: var(--cor-destaque); }
+    .bg-destaque { background-color: var(--cor-destaque); }
+    .border-destaque { border-color: var(--cor-destaque); }
+    .overlay-backdrop {
+      background: linear-gradient(180deg, rgba(9, 13, 22, 0.86) 0%, rgba(9, 13, 22, 0.96) 45%, rgba(9, 13, 22, 0.99) 100%);
+    }
+    .card-dark {
+      background: var(--cor-superficie);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      backdrop-filter: blur(8px);
+    }
+    .card-dark:hover {
+      border-color: rgba(148, 163, 184, 0.34);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- TOAST -->
+  <div id="toast" style="display:none;" class="fixed top-4 right-4 z-50 bg-slate-950 text-slate-100 border border-sky-400/60 px-5 py-3 shadow-2xl text-xs font-mono-tech max-w-sm"></div>
+
+  <div class="overlay-backdrop min-h-screen flex flex-col flex-1">
+
+    <!-- ===================================================================== -->
+    <!-- 1. TELA DE LOGIN DIRETA (ABERTURA DO SISTEMA) -->
+    <!-- ===================================================================== -->
+    <main id="login-screen" class="flex-1 flex items-center justify-center p-4">
+      <form onsubmit="submitMinistroLogin(event)" class="bg-slate-950/95 w-full max-w-sm border border-slate-800 p-7 shadow-2xl flex flex-col gap-5">
+        <div class="border-b border-slate-800 pb-4">
+          <p class="font-mono-tech text-[10px] uppercase tracking-widest text-destaque">// sistema dedicado de escalas</p>
+          <h1 id="login-church-name" class="text-xl font-extrabold uppercase tracking-tight text-white mt-1">SANTUÁRIO DA FÉ</h1>
+          <p class="text-xs text-slate-400 mt-1">Entre com seu usuário e senha de ministro para gerenciar e sincronizar as escalas.</p>
+        </div>
+
+        <div>
+          <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1">Usuário</label>
+          <input id="login-user" type="text" required autocomplete="username" placeholder="usuario" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 text-xs text-white focus:border-sky-400 outline-none" />
+        </div>
+
+        <div>
+          <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1">Senha</label>
+          <input id="login-pass" type="password" required autocomplete="current-password" placeholder="••••" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 text-xs text-white focus:border-sky-400 outline-none" />
+        </div>
+
+        <p id="login-error-detail" style="display:none;" class="text-xs font-mono-tech text-red-300 bg-red-950/60 border border-red-800 p-2.5"></p>
+
+        <button type="submit" class="w-full py-3 bg-destaque text-slate-950 text-xs font-bold uppercase tracking-wider hover:opacity-90 transition">
+          Acessar Gestor de Escalas
+        </button>
+
+        <p class="text-[11px] font-mono-tech text-slate-500 text-center">
+          Sincronizado com o portal principal
+        </p>
+      </form>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 2. PAINEL DEDICADO DE ESCALAS (APÓS LOGIN) -->
+    <!-- ===================================================================== -->
+    <div id="app-workspace" style="display:none;" class="flex-1 flex flex-col">
+
+      <!-- CABEÇALHO -->
+      <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span id="nav-church-name" class="text-sm sm:text-base font-extrabold tracking-wider uppercase text-white truncate">SANTUÁRIO DA FÉ</span>
+              <span class="px-2 py-0.5 bg-sky-500/15 border border-sky-400/40 text-destaque font-mono-tech text-[10px] uppercase shrink-0">Escalas</span>
+            </div>
+            <p id="logged-user-badge" class="font-mono-tech text-[11px] text-emerald-400 truncate"></p>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="refreshAllData(true)" title="Sincronizar com o banco" class="px-3 py-2 border border-slate-700 hover:border-slate-500 bg-slate-900 text-xs font-mono-tech text-slate-200 flex items-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span class="hidden sm:inline">Atualizar</span>
+            </button>
+
+            <button onclick="logoutMinistro()" class="px-3.5 py-2 border border-red-800/70 bg-red-950/40 hover:bg-red-900/50 text-xs font-mono-tech text-red-300 transition">
+              Sair
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTEÚDO PRINCIPAL -->
+      <main class="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-8 py-8 pb-20 flex flex-col gap-6">
+
+        <!-- BARRA DE MINISTÉRIOS + NAVEGAÇÃO DE MÊS -->
+        <div class="card-dark p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex flex-wrap gap-2">
+            <button id="min-btn-danca" onclick="switchEscalaMinisterio('danca')" class="px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-sky-400 bg-sky-500/15 text-white transition">
+              Dança
+            </button>
+            <button id="min-btn-diaconato" onclick="switchEscalaMinisterio('diaconato')" class="px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-slate-700 bg-slate-950 text-slate-400 hover:text-white transition">
+              Diaconato
+            </button>
+            <button id="min-btn-salinha" onclick="switchEscalaMinisterio('salinha')" class="px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-slate-700 bg-slate-950 text-slate-400 hover:text-white transition">
+              Salinha
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between md:justify-end gap-2">
+            <button onclick="changeMonth(-1)" class="px-3.5 py-2 border border-slate-700 hover:border-slate-500 text-xs font-mono-tech text-slate-200">← Mês Anterior</button>
+            <span id="month-label" class="text-xs sm:text-sm font-mono-tech font-bold capitalize text-white px-3 text-center min-w-[140px]">Mês / Ano</span>
+            <button onclick="changeMonth(1)" class="px-3.5 py-2 border border-slate-700 hover:border-slate-500 text-xs font-mono-tech text-slate-200">Próximo Mês →</button>
+          </div>
+        </div>
+
+        <!-- CALENDÁRIO INTERATIVO DE EDIÇÃO -->
+        <section class="card-dark p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4 mb-5">
+            <div>
+              <h2 id="escala-workspace-title" class="text-base sm:text-lg font-bold text-white">Gerenciar Escala — Dança</h2>
+              <p id="escala-workspace-sub" class="text-xs text-slate-400 mt-0.5">Clique em qualquer dia para editar, adicionar escalados ou copiar a escala de outro dia.</p>
+            </div>
+            <button onclick="openCopyDayModal(null)" class="px-3.5 py-2 bg-sky-500/15 border border-sky-400/60 hover:bg-sky-500/25 text-sky-300 text-xs font-mono-tech font-bold transition">
+              ⎘ Copiar Dia para Outra Data
+            </button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-mono-tech text-slate-400 mb-2">
+            <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+          </div>
+          <div id="admin-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+        </section>
+
+        <!-- PRÉ-VISUALIZAÇÃO DA TABELA EXATAMENTE COMO APARECE NO PORTAL PÚBLICO -->
+        <section class="card-dark overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-mono-tech text-[10px] uppercase text-destaque">// pré-visualização sincronizada</p>
+              <h3 id="preview-table-title" class="text-sm sm:text-base font-bold text-white">Como aparece no Portal Principal — Dança</h3>
+            </div>
+            <span id="preview-count-badge" class="font-mono-tech text-[11px] text-slate-400">0 dia(s) escalado(s)</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead id="escala-table-head"></thead>
+              <tbody id="escala-table-body" class="divide-y divide-slate-800 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div id="escala-danca-aviso" class="card-dark border border-sky-400/50 p-4 text-center">
+          <p class="text-xs sm:text-sm font-medium text-slate-200 uppercase leading-relaxed">
+            <strong class="text-destaque">ATENÇÃO:</strong> ESTAR OBRIGATORIAMENTE DE LEGGING E COLLANT! CHEGAR COM 15 MIN DE ANTECEDÊNCIA E, NA SEMANA QUE FOR DANÇAR, TIRAR UM TEMPO PARA OUVIR OS LOUVORES E SE CONECTAR COM DEUS.
+          </p>
+        </div>
+
+      </main>
+
+      <footer class="border-t border-slate-800/80 py-4 px-4 sm:px-8 text-center text-xs font-mono-tech text-slate-500">
+        <span id="footer-church-name">Santuário da Fé</span> — Gestor de Escalas Sincronizado
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL EDITAR DIA DA ESCALA (DANÇA, DIACONATO, SALINHA + COPIAR DE OUTRO DIA) -->
+  <!-- ===================================================================== -->
+  <div id="modal-escala-day" style="display:none;" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
+    <form onsubmit="saveEscalaDay(event)" class="bg-slate-950 w-full max-w-lg border border-slate-800 p-6 shadow-2xl flex flex-col gap-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <p id="escala-modal-min-label" class="font-mono-tech text-[10px] uppercase text-destaque">Dança</p>
+          <h3 id="escala-modal-title" class="font-mono-tech text-sm font-bold text-white">Dia</h3>
+        </div>
+        <button type="button" onclick="closeEscalaModal()" class="w-7 h-7 border border-slate-800 text-slate-400 hover:text-white text-xs">✕</button>
+      </div>
+
+      <!-- IMPORTAR / COPIAR ESCALA DE OUTRO DIA PARA ESTE DIA -->
+      <div class="bg-slate-900/80 border border-slate-800 p-3 flex flex-col gap-2">
+        <label class="block font-mono-tech text-[10px] uppercase text-sky-300">Copiar escala de outro dia para esta data</label>
+        <div class="flex gap-2">
+          <select id="sel-import-from-day" class="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 text-xs text-slate-200">
+            <option value="">Selecione um dia já escalado...</option>
+          </select>
+          <button type="button" onclick="importFromSelectedDay()" class="px-3 py-1.5 bg-sky-500/20 border border-sky-400 text-sky-300 text-xs font-mono-tech font-bold shrink-0">
+            Puxar Dados
+          </button>
+        </div>
+      </div>
+
+      <!-- CAMPOS PADRÃO (DANÇA E SALINHA) -->
+      <div id="escala-fields-padrao" class="flex flex-col gap-4">
+        <div>
+          <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1.5">Escalados (adicione 1 ou mais nomes)</label>
+          <div id="escala-ministros-chips" class="flex flex-wrap gap-1.5 mb-2 min-h-[28px]"></div>
+          <div class="flex gap-2">
+            <input id="inp-escala-novo-ministro" type="text" onkeydown="handleEscalaMinistroKey(event)" placeholder="Digite um nome e clique em +" class="flex-1 px-3.5 py-2 bg-slate-900 border border-slate-700 text-xs text-white" />
+            <button type="button" onclick="addEscalaMinistroChip()" class="px-3.5 py-2 bg-sky-500/20 border border-sky-400 text-sky-300 text-xs font-mono-tech font-bold">+ Add</button>
+          </div>
+          <div id="escala-quick-names" class="flex flex-wrap gap-1 mt-2"></div>
+        </div>
+
+        <div id="escala-field-veste-wrap">
+          <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1">Veste do Dia</label>
+          <input id="inp-escala-vestes" type="text" placeholder="Ex: Legging preta, collant branco e faixa dourada" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 text-xs text-white" />
+        </div>
+      </div>
+
+      <!-- CAMPOS DIACONATO (CADA POSTO EXIBE SEUS NOMES ABAIXO DO CAMPO) -->
+      <div id="escala-fields-diaconato" style="display:none;" class="flex flex-col gap-3.5">
+        <div class="bg-slate-900/60 border border-slate-800 p-3">
+          <label class="block font-mono-tech text-[10px] uppercase text-sky-300 mb-1.5">Organização</label>
+          <div class="flex gap-2">
+            <input id="inp-diac-organizacao" type="text" onkeydown="handleDiacKey(event, 'organizacao')" placeholder="Nome(s) para Organização" class="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 text-xs text-white" />
+            <button type="button" onclick="addDiacChip('organizacao')" class="px-3 py-1.5 bg-sky-500/20 border border-sky-400 text-sky-300 text-xs font-mono-tech font-bold">+ Add</button>
+          </div>
+          <div id="diac-chips-organizacao" class="flex flex-wrap gap-1.5 mt-2 min-h-[22px]"></div>
+          <div id="diac-quick-organizacao" class="flex flex-wrap gap-1 mt-1.5"></div>
+        </div>
+
+        <div class="bg-slate-900/60 border border-slate-800 p-3">
+          <label class="block font-mono-tech text-[10px] uppercase text-sky-300 mb-1.5">Recepção</label>
+          <div class="flex gap-2">
+            <input id="inp-diac-recepcao" type="text" onkeydown="handleDiacKey(event, 'recepcao')" placeholder="Nome(s) para Recepção" class="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 text-xs text-white" />
+            <button type="button" onclick="addDiacChip('recepcao')" class="px-3 py-1.5 bg-sky-500/20 border border-sky-400 text-sky-300 text-xs font-mono-tech font-bold">+ Add</button>
+          </div>
+          <div id="diac-chips-recepcao" class="flex flex-wrap gap-1.5 mt-2 min-h-[22px]"></div>
+          <div id="diac-quick-recepcao" class="flex flex-wrap gap-1 mt-1.5"></div>
+        </div>
+
+        <div class="bg-slate-900/60 border border-slate-800 p-3">
+          <label class="block font-mono-tech text-[10px] uppercase text-sky-300 mb-1.5">Apoio Frente</label>
+          <div class="flex gap-2">
+            <input id="inp-diac-apoio_frente" type="text" onkeydown="handleDiacKey(event, 'apoio_frente')" placeholder="Nome(s) para Apoio Frente" class="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 text-xs text-white" />
+            <button type="button" onclick="addDiacChip('apoio_frente')" class="px-3 py-1.5 bg-sky-500/20 border border-sky-400 text-sky-300 text-xs font-mono-tech font-bold">+ Add</button>
+          </div>
+          <div id="diac-chips-apoio_frente" class="flex flex-wrap gap-1.5 mt-2 min-h-[22px]"></div>
+          <div id="diac-quick-apoio_frente" class="flex flex-wrap gap-1 mt-1.5"></div>
+        </div>
+
+        <div class="bg-slate-900/60 border border-slate-800 p-3">
+          <label class="block font-mono-tech text-[10px] uppercase text-sky-300 mb-1.5">Mesa</label>
+          <div class="flex gap-2">
+            <input id="inp-diac-mesa" type="text" onkeydown="handleDiacKey(event, 'mesa')" placeholder="Nome(s) para Mesa" class="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 text-xs text-white" />
+            <button type="button" onclick="addDiacChip('mesa')" class="px-3 py-1.5 bg-sky-500/20 border border-sky-400 text-sky-300 text-xs font-mono-tech font-bold">+ Add</button>
+          </div>
+          <div id="diac-chips-mesa" class="flex flex-wrap gap-1.5 mt-2 min-h-[22px]"></div>
+          <div id="diac-quick-mesa" class="flex flex-wrap gap-1 mt-1.5"></div>
+        </div>
+      </div>
+
+      <!-- OBSERVAÇÃO -->
+      <div>
+        <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1">Observação (opcional)</label>
+        <input id="inp-escala-obs" type="text" placeholder="Ex: Culto de Santa Ceia / Chegar mais cedo / Ensaio após o culto" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 text-xs text-white" />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
+        <div class="flex gap-2">
+          <button type="button" onclick="deleteEscalaDay()" class="px-3.5 py-2 border border-red-700 text-red-300 text-xs font-mono-tech">Limpar Dia</button>
+          <button type="button" onclick="openCopyFromCurrentModal()" class="px-3.5 py-2 border border-sky-500/60 text-sky-300 text-xs font-mono-tech">⎘ Copiar p/ Outro Dia</button>
+        </div>
+        <button type="submit" class="px-6 py-2 bg-destaque text-slate-950 text-xs font-bold uppercase">Guardar Escala</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL COPIAR ESCALA DE UM DIA PARA OUTRO(S) DIA(S) -->
+  <!-- ===================================================================== -->
+  <div id="modal-copy-escala" style="display:none;" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+    <form onsubmit="submitCopyEscala(event)" class="bg-slate-950 w-full max-w-md border border-slate-800 p-6 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <p id="copy-modal-min-label" class="font-mono-tech text-[10px] uppercase text-destaque">Dança</p>
+          <h3 class="font-mono-tech text-sm font-bold text-white">Copiar Escala entre Datas</h3>
+        </div>
+        <button type="button" onclick="closeCopyDayModal()" class="w-7 h-7 border border-slate-800 text-slate-400 hover:text-white text-xs">✕</button>
+      </div>
+
+      <div>
+        <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1">1. Dia de Origem (de onde copiar)</label>
+        <select id="copy-source-iso" required onchange="updateCopySourcePreview()" class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 text-xs text-white">
+          <option value="">Selecione a data de origem...</option>
+        </select>
+        <p id="copy-source-preview" class="text-[11px] font-mono-tech text-slate-400 mt-1.5 bg-slate-900/70 border border-slate-800 p-2"></p>
+      </div>
+
+      <div>
+        <label class="block font-mono-tech text-[10px] uppercase text-slate-400 mb-1">2. Data de Destino</label>
+        <input id="copy-target-date" type="date" required class="w-full px-3.5 py-2.5 bg-slate-900 border border-slate-700 text-xs text-white" />
+      </div>
+
+      <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+        <input id="copy-include-obs" type="checkbox" checked class="accent-sky-400" />
+        Copiar também a observação e a veste do dia
+      </label>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+        <button type="button" onclick="closeCopyDayModal()" class="px-4 py-2 border border-slate-700 text-xs font-mono-tech text-slate-300">Cancelar</button>
+        <button type="submit" class="px-5 py-2 bg-destaque text-slate-950 text-xs font-bold uppercase">Copiar e Salvar</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://lzszxolmrhqibobrsjmq.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx6c3p4b2xtcmhxaWJvYnJzam1xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0OTQ2MDcsImV4cCI6MjExMjA3MDYwN30.5XRc-82UFr92hK8BeNuvYmZn_AxaEfsANi3lrLPJGTU";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentMinistro = null;
+    let currentViewDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    let currentEscalaMinisterio = "danca";
+    let selectedEscalaIso = null;
+    let currentEscalaMinistros = [];
+    let currentDiaconatoRoles = { organizacao: [], recepcao: [], apoio_frente: [], mesa: [] };
+
+    let siteConfig = {};
+    let escalaMap = { danca: {}, diaconato: {}, salinha: {} };
+
+    const ESCALA_META = {
+      danca: {
+        label: "Dança",
+        workspaceTitle: "Gerenciar Escala — Dança",
+        workspaceSub: "Clique em um dia do calendário para definir escalados, veste do dia, observação ou copiar de outra data.",
+        previewTitle: "Como aparece no Portal Principal — Dança"
+      },
+      diaconato: {
+        label: "Diaconato",
+        workspaceTitle: "Gerenciar Escala — Diaconato",
+        workspaceSub: "Defina os membros em Organização, Recepção, Apoio Frente e Mesa ou copie de outro culto.",
+        previewTitle: "Como aparece no Portal Principal — Diaconato"
+      },
+      salinha: {
+        label: "Salinha",
+        workspaceTitle: "Gerenciar Escala — Salinha",
+        workspaceSub: "Defina os escalados e observações do ministério infantil (Salinha).",
+        previewTitle: "Como aparece no Portal Principal — Salinha"
+      }
+    };
+
+    const DIACONATO_ROLES = [
+      { key: "organizacao", label: "Organização" },
+      { key: "recepcao", label: "Recepção" },
+      { key: "apoio_frente", label: "Apoio Frente" },
+      { key: "mesa", label: "Mesa" }
+    ];
+
+    function showEl(id, visible, displayType = "block") {
+      const el = document.getElementById(id);
+      if (el) el.style.display = visible ? displayType : "none";
+    }
+
+    function isAuthenticated() {
+      return Boolean(currentMinistro && currentMinistro.id && currentMinistro.usuario);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      const savedSession = localStorage.getItem("igreja_ministro_session");
+      if (savedSession) {
+        try {
+          const parsed = JSON.parse(savedSession);
+          if (parsed && parsed.id && parsed.usuario) currentMinistro = parsed;
+        } catch (_) {
+          localStorage.removeItem("igreja_ministro_session");
+        }
+      }
+
+      await loadSiteTheme();
+
+      if (isAuthenticated()) {
+        showAuthenticatedWorkspace();
+        await refreshAllData(false);
+      } else {
+        showLoginScreen();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && isAuthenticated()) {
+        refreshAllData(false);
+      }
+    });
+
+    function showLoginScreen() {
+      showEl("app-workspace", false);
+      showEl("login-screen", true, "flex");
+    }
+
+    function showAuthenticatedWorkspace() {
+      showEl("login-screen", false);
+      showEl("app-workspace", true, "flex");
+      document.getElementById("logged-user-badge").textContent = `${currentMinistro.nome} (@${currentMinistro.usuario})`;
+    }
+
+    async function loadSiteTheme() {
+      try {
+        const { data } = await sb.from("igreja_config").select("*");
+        siteConfig = {};
+        (data || []).forEach(row => { siteConfig[row.chave] = row.valor; });
+        const name = siteConfig.church_name || "SANTUÁRIO DA FÉ";
+        document.getElementById("login-church-name").textContent = name;
+        document.getElementById("nav-church-name").textContent = name;
+        document.getElementById("footer-church-name").textContent = name;
+        document.body.style.backgroundImage = siteConfig.bg_url ? `url("${siteConfig.bg_url}")` : "";
+        if (siteConfig.color_primary) document.documentElement.style.setProperty("--cor-primaria", siteConfig.color_primary);
+        if (siteConfig.color_accent) document.documentElement.style.setProperty("--cor-destaque", siteConfig.color_accent);
+      } catch (err) {
+        console.error("Erro ao carregar tema:", err);
+      }
+    }
+
+    async function submitMinistroLogin(e) {
+      e.preventDefault();
+      const usuario = document.getElementById("login-user").value.trim().toLowerCase();
+      const senha = document.getElementById("login-pass").value.trim();
+      const errBox = document.getElementById("login-error-detail");
+      showEl("login-error-detail", false);
+
+      const { data, error } = await sb
+        .from("igreja_ministros")
+        .select("*")
+        .eq("usuario", usuario)
+        .eq("senha", senha)
+        .maybeSingle();
+
+      if (error) {
+        errBox.textContent = "Erro no Supabase: " + error.message;
+        showEl("login-error-detail", true);
+        return;
+      }
+      if (!data) {
+        errBox.textContent = "Usuário ou senha incorretos.";
+        showEl("login-error-detail", true);
+        return;
+      }
+
+      currentMinistro = { id: data.id, nome: data.nome, usuario: data.usuario, cargo: data.cargo };
+      localStorage.setItem("igreja_ministro_session", JSON.stringify(currentMinistro));
+      showAuthenticatedWorkspace();
+      await refreshAllData(false);
+      showToast(`Bem-vindo(a), ${currentMinistro.nome}.`);
+    }
+
+    function logoutMinistro() {
+      currentMinistro = null;
+      localStorage.removeItem("igreja_ministro_session");
+      document.getElementById("login-pass").value = "";
+      showLoginScreen();
+      showToast("Sessão encerrada.");
+    }
+
+    async function logMinistroAction(acao) {
+      if (!isAuthenticated()) return;
+      await sb.from("igreja_logs").insert([{ ministro_nome: currentMinistro.nome, acao }]);
+    }
+
+    async function refreshAllData(feedback = true) {
+      if (!isAuthenticated()) return;
+      try {
+        const [cfgRes, escRes] = await Promise.all([
+          sb.from("igreja_config").select("*"),
+          sb.from("igreja_escala").select("*")
+        ]);
+
+        siteConfig = {};
+        (cfgRes.data || []).forEach(row => { siteConfig[row.chave] = row.valor; });
+        const name = siteConfig.church_name || "SANTUÁRIO DA FÉ";
+        document.getElementById("nav-church-name").textContent = name;
+        document.getElementById("footer-church-name").textContent = name;
+        document.body.style.backgroundImage = siteConfig.bg_url ? `url("${siteConfig.bg_url}")` : "";
+        if (siteConfig.color_primary) document.documentElement.style.setProperty("--cor-primaria", siteConfig.color_primary);
+        if (siteConfig.color_accent) document.documentElement.style.setProperty("--cor-destaque", siteConfig.color_accent);
+
+        escalaMap = { danca: {}, diaconato: {}, salinha: {} };
+        (escRes.data || []).forEach(row => {
+          let min = (row.ministerio || "danca").toLowerCase();
+          let iso = row.data_iso;
+          if (iso && iso.includes("__")) {
+            const parts = iso.split("__");
+            min = parts[0].toLowerCase();
+            iso = parts[1];
+          }
+          if (!escalaMap[min]) escalaMap[min] = {};
+          escalaMap[min][iso] = normalizeEscalaRow({ ...row, data_iso: iso, ministerio: min }, min);
+        });
+
+        switchEscalaMinisterio(currentEscalaMinisterio);
+        if (feedback) showToast("Escalas sincronizadas.");
+      } catch (err) {
+        console.error("Erro Supabase:", err);
+        showToast("Erro ao sincronizar com o banco.");
+      }
+    }
+
+    // =========================================================================
+    // HELPERS E FORMATAÇÃO DAS ESCALAS
+    // =========================================================================
+    function formatarNomesComE(lista) {
+      const arr = Array.isArray(lista) ? lista.filter(Boolean) : parseEscalaMinistros(lista);
+      if (!arr.length) return "—";
+      if (arr.length === 1) return arr[0];
+      if (arr.length === 2) return `${arr[0]} & ${arr[1]}`;
+      return `${arr.slice(0, -1).join(", ")} & ${arr[arr.length - 1]}`;
+    }
+
+    function parseEscalaMinistros(str) {
+      if (!str) return [];
+      return str.split(/[,;&|/\\n]+/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function toIsoDate(y, m, d) {
+      return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function formatIsoBr(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-");
+      const dt = new Date(Number(y), Number(m) - 1, Number(d));
+      const wd = dt.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+      return `${d}/${m}/${y} (${wd})`;
+    }
+
+    function normalizeEscalaRow(row, min) {
+      let extra = {};
+      if (row.dados_json && typeof row.dados_json === "object") {
+        extra = row.dados_json;
+      } else if (typeof row.dados_json === "string") {
+        try { extra = JSON.parse(row.dados_json); } catch (_) { extra = {}; }
+      } else if (min === "diaconato" && row.ministros && row.ministros.trim().startsWith("{")) {
+        try { extra = JSON.parse(row.ministros); } catch (_) { extra = {}; }
+      }
+
+      const observacao = (row.observacao || extra.observacao || "").trim();
+      const diaconato = {
+        organizacao: Array.isArray(extra.organizacao) ? extra.organizacao : parseEscalaMinistros(extra.organizacao || ""),
+        recepcao: Array.isArray(extra.recepcao) ? extra.recepcao : parseEscalaMinistros(extra.recepcao || ""),
+        apoio_frente: Array.isArray(extra.apoio_frente) ? extra.apoio_frente : parseEscalaMinistros(extra.apoio_frente || ""),
+        mesa: Array.isArray(extra.mesa) ? extra.mesa : parseEscalaMinistros(extra.mesa || "")
+      };
+
+      return {
+        ...row,
+        ministerio: min,
+        observacao,
+        diaconato
+      };
+    }
+
+    function hasEscalaContent(item, min) {
+      if (!item) return false;
+      if (min === "diaconato") {
+        const d = item.diaconato || {};
+        const hasRoles = DIACONATO_ROLES.some(r => (d[r.key] || []).length > 0);
+        return hasRoles || Boolean(item.observacao);
+      }
+      if (min === "salinha") {
+        return Boolean((item.ministros || "").trim() || (item.observacao || "").trim());
+      }
+      return Boolean((item.ministros || "").trim() || (item.vestes || "").trim() || (item.observacao || "").trim());
+    }
+
+    function summarizeEscalaItem(item, min) {
+      if (!item) return "";
+      if (min === "diaconato") {
+        const dObj = item.diaconato || {};
+        const parts = DIACONATO_ROLES
+          .filter(r => (dObj[r.key] || []).length)
+          .map(r => `${r.label}: ${formatarNomesComE(dObj[r.key])}`);
+        return parts.join(" | ") || item.observacao || "";
+      }
+      return formatarNomesComE(item.ministros);
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE MINISTÉRIOS E MESES
+    // =========================================================================
+    function switchEscalaMinisterio(min) {
+      if (!ESCALA_META[min]) return;
+      currentEscalaMinisterio = min;
+
+      ["danca", "diaconato", "salinha"].forEach(m => {
+        const active = m === min;
+        const btn = document.getElementById(`min-btn-${m}`);
+        if (btn) {
+          btn.className = active
+            ? "px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-sky-400 bg-sky-500/15 text-white transition"
+            : "px-4 py-2 text-xs font-mono-tech font-bold uppercase border border-slate-700 bg-slate-950 text-slate-400 hover:text-white transition";
+        }
+      });
+
+      const meta = ESCALA_META[min];
+      document.getElementById("escala-workspace-title").textContent = meta.workspaceTitle;
+      document.getElementById("escala-workspace-sub").textContent = meta.workspaceSub;
+      document.getElementById("preview-table-title").textContent = meta.previewTitle;
+      showEl("escala-danca-aviso", min === "danca", "block");
+
+      renderAdminCalendar();
+      renderPreviewTable();
+    }
+
+    function changeMonth(delta) {
+      currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() + delta, 1);
+      renderAdminCalendar();
+      renderPreviewTable();
+    }
+
+    // =========================================================================
+    // CALENDÁRIO ADMINISTRATIVO E TABELA SINCRONIZADA
+    // =========================================================================
+    function renderAdminCalendar() {
+      const min = currentEscalaMinisterio;
+      const mapAtual = escalaMap[min] || {};
+      const y = currentViewDate.getFullYear();
+      const m = currentViewDate.getMonth();
+      document.getElementById("month-label").textContent = currentViewDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const firstWd = new Date(y, m, 1).getDay();
+      const grid = document.getElementById("admin-calendar-grid");
+
+      let html = "";
+      for (let i = 0; i < firstWd; i++) html += `<div class="h-24 bg-slate-900/40 border border-slate-800/60"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = toIsoDate(y, m, d);
+        const item = mapAtual[iso];
+        const active = hasEscalaContent(item, min);
+
+        let countNomes = 0;
+        let previewText = "livre";
+        if (active) {
+          if (min === "diaconato") {
+            const dObj = item.diaconato || {};
+            const allDiac = [
+              ...(dObj.organizacao || []),
+              ...(dObj.recepcao || []),
+              ...(dObj.apoio_frente || []),
+              ...(dObj.mesa || [])
+            ];
+            countNomes = allDiac.length;
+            previewText = allDiac.length ? formatarNomesComE(allDiac) : (item.observacao || "observação");
+          } else {
+            const nomes = parseEscalaMinistros(item.ministros);
+            countNomes = nomes.length;
+            previewText = nomes.length ? formatarNomesComE(nomes) : (item.vestes || item.observacao || "definido");
+          }
+        }
+
+        html += `
+          <button onclick="openEscalaModal('${iso}', ${d})" class="h-24 p-2 flex flex-col justify-between text-left border transition ${
+            active ? "bg-sky-950/60 border-sky-400" : "bg-slate-950 border-slate-800 hover:border-slate-600"
+          }">
+            <div class="w-full flex items-center justify-between">
+              <span class="text-xs font-mono-tech font-bold text-white">${d}</span>
+              ${countNomes > 1 ? `<span class="text-[10px] font-mono-tech px-1 bg-sky-500/20 text-sky-300">${countNomes}p</span>` : ""}
+            </div>
+            <span class="text-[10px] line-clamp-2 w-full text-slate-300 leading-tight">${previewText}</span>
+          </button>`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderPreviewTable() {
+      const min = currentEscalaMinisterio;
+      const mapAtual = escalaMap[min] || {};
+      const y = currentViewDate.getFullYear();
+      const m = currentViewDate.getMonth();
+
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const rows = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = toIsoDate(y, m, d);
+        const item = mapAtual[iso];
+        if (hasEscalaContent(item, min)) {
+          const wd = new Date(y, m, d).toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+          rows.push({ d, iso, wd, ...item });
+        }
+      }
+
+      document.getElementById("preview-count-badge").textContent = `${rows.length} dia(s) escalado(s)`;
+      const thead = document.getElementById("escala-table-head");
+      const tbody = document.getElementById("escala-table-body");
+
+      if (min === "diaconato") {
+        thead.innerHTML = `
+          <tr class="bg-slate-900/90 border-b border-slate-700 text-xs font-mono-tech uppercase text-slate-300">
+            <th class="py-3.5 px-4">Data</th>
+            <th class="py-3.5 px-4">Organização</th>
+            <th class="py-3.5 px-4">Recepção</th>
+            <th class="py-3.5 px-4">Apoio Frente</th>
+            <th class="py-3.5 px-4">Mesa</th>
+            <th class="py-3.5 px-4">Observação</th>
+          </tr>`;
+
+        tbody.innerHTML = rows.length
+          ? rows.map(r => {
+              const dObj = r.diaconato || {};
+              return `
+                <tr onclick="openEscalaModal('${r.iso}', ${r.d})" class="hover:bg-slate-900/70 cursor-pointer">
+                  <td class="py-3.5 px-4 font-mono-tech font-bold text-white whitespace-nowrap">${String(r.d).padStart(2, "0")}/${String(m + 1).padStart(2, "0")} - <span class="capitalize">${r.wd}</span></td>
+                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.organizacao)}</td>
+                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.recepcao)}</td>
+                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.apoio_frente)}</td>
+                  <td class="py-3.5 px-4 text-slate-100">${formatarNomesComE(dObj.mesa)}</td>
+                  <td class="py-3.5 px-4 text-slate-300">${r.observacao || "—"}</td>
+                </tr>`;
+            }).join("")
+          : `<tr><td colspan="6" class="py-8 text-center text-xs font-mono-tech text-slate-500">// nenhuma data escalada no Diaconato neste mês</td></tr>`;
+        return;
+      }
+
+      if (min === "salinha") {
+        thead.innerHTML = `
+          <tr class="bg-slate-900/90 border-b border-slate-700 text-xs font-mono-tech uppercase text-slate-300">
+            <th class="py-3.5 px-5">Data</th>
+            <th class="py-3.5 px-5">Escalados</th>
+            <th class="py-3.5 px-5">Observação</th>
+          </tr>`;
+
+        tbody.innerHTML = rows.length
+          ? rows.map(r => `
+              <tr onclick="openEscalaModal('${r.iso}', ${r.d})" class="hover:bg-slate-900/70 cursor-pointer">
+                <td class="py-3.5 px-5 font-mono-tech font-bold text-white whitespace-nowrap">${String(r.d).padStart(2, "0")}/${String(m + 1).padStart(2, "0")} - <span class="capitalize">${r.wd}</span></td>
+                <td class="py-3.5 px-5 text-slate-100 font-medium">${formatarNomesComE(r.ministros)}</td>
+                <td class="py-3.5 px-5 text-slate-300">${r.observacao || "—"}</td>
+              </tr>`).join("")
+          : `<tr><td colspan="3" class="py-8 text-center text-xs font-mono-tech text-slate-500">// nenhuma data escalada na Salinha neste mês</td></tr>`;
+        return;
+      }
+
+      thead.innerHTML = `
+        <tr class="bg-slate-900/90 border-b border-slate-700 text-xs font-mono-tech uppercase text-slate-300">
+          <th class="py-3.5 px-5">Data</th>
+          <th class="py-3.5 px-5">Escalados</th>
+          <th class="py-3.5 px-5">Veste do Dia</th>
+          <th class="py-3.5 px-5">Observação</th>
+        </tr>`;
+
+      tbody.innerHTML = rows.length
+        ? rows.map(r => `
+            <tr onclick="openEscalaModal('${r.iso}', ${r.d})" class="hover:bg-slate-900/70 cursor-pointer">
+              <td class="py-3.5 px-5 font-mono-tech font-bold text-white whitespace-nowrap">${String(r.d).padStart(2, "0")}/${String(m + 1).padStart(2, "0")} - <span class="capitalize">${r.wd}</span></td>
+              <td class="py-3.5 px-5 text-slate-100 font-medium">${formatarNomesComE(r.ministros)}</td>
+              <td class="py-3.5 px-5 text-slate-300">${r.vestes || "—"}</td>
+              <td class="py-3.5 px-5 text-slate-300">${r.observacao || "—"}</td>
+            </tr>`).join("")
+        : `<tr><td colspan="4" class="py-8 text-center text-xs font-mono-tech text-slate-500">// nenhuma data escalada na Dança neste mês</td></tr>`;
+    }
+
+    // =========================================================================
+    // MODAL DE EDIÇÃO DO DIA
+    // =========================================================================
+    function getScheduledEntriesForMinisterio(min, excludeIso = null) {
+      const mapAtual = escalaMap[min] || {};
+      return Object.entries(mapAtual)
+        .filter(([iso, item]) => iso !== excludeIso && hasEscalaContent(item, min))
+        .sort((a, b) => b[0].localeCompare(a[0]));
+    }
+
+    function populateImportDaySelect(excludeIso) {
+      const min = currentEscalaMinisterio;
+      const sel = document.getElementById("sel-import-from-day");
+      const entries = getScheduledEntriesForMinisterio(min, excludeIso);
+      sel.innerHTML = `<option value="">Selecione um dia já escalado...</option>` +
+        entries.map(([iso, item]) => {
+          const summary = summarizeEscalaItem(item, min);
+          const shortText = summary.length > 48 ? summary.slice(0, 48) + "..." : summary;
+          return `<option value="${iso}">${formatIsoBr(iso)} — ${shortText}</option>`;
+        }).join("");
+    }
+
+    function importFromSelectedDay() {
+      const min = currentEscalaMinisterio;
+      const sourceIso = document.getElementById("sel-import-from-day").value;
+      if (!sourceIso) return showToast("Selecione um dia de origem primeiro.");
+      const sourceItem = (escalaMap[min] || {})[sourceIso];
+      if (!sourceItem) return;
+
+      document.getElementById("inp-escala-obs").value = sourceItem.observacao || "";
+
+      if (min === "diaconato") {
+        const dObj = sourceItem.diaconato || {};
+        currentDiaconatoRoles = {
+          organizacao: [...(dObj.organizacao || [])],
+          recepcao: [...(dObj.recepcao || [])],
+          apoio_frente: [...(dObj.apoio_frente || [])],
+          mesa: [...(dObj.mesa || [])]
+        };
+        DIACONATO_ROLES.forEach(r => renderDiacChips(r.key));
+        renderDiacQuickNames();
+      } else {
+        currentEscalaMinistros = parseEscalaMinistros(sourceItem.ministros);
+        document.getElementById("inp-escala-vestes").value = sourceItem.vestes || "";
+        renderEscalaChips();
+        renderEscalaQuickNames();
+      }
+
+      showToast(`Dados copiados de ${formatIsoBr(sourceIso)}. Clique em "Guardar Escala" para confirmar.`);
+    }
+
+    function openEscalaModal(iso, day) {
+      if (!isAuthenticated()) return;
+      const min = currentEscalaMinisterio;
+      selectedEscalaIso = iso;
+      const item = (escalaMap[min] || {})[iso] || {};
+
+      document.getElementById("escala-modal-min-label").textContent = ESCALA_META[min].label;
+      document.getElementById("escala-modal-title").textContent = `Dia ${day} (${iso.split("-").reverse().join("/")})`;
+      document.getElementById("inp-escala-obs").value = item.observacao || "";
+      populateImportDaySelect(iso);
+
+      if (min === "diaconato") {
+        showEl("escala-fields-padrao", false);
+        showEl("escala-fields-diaconato", true, "flex");
+        const dObj = item.diaconato || {};
+        currentDiaconatoRoles = {
+          organizacao: [...(dObj.organizacao || [])],
+          recepcao: [...(dObj.recepcao || [])],
+          apoio_frente: [...(dObj.apoio_frente || [])],
+          mesa: [...(dObj.mesa || [])]
+        };
+        DIACONATO_ROLES.forEach(r => {
+          document.getElementById(`inp-diac-${r.key}`).value = "";
+          renderDiacChips(r.key);
+        });
+        renderDiacQuickNames();
+      } else {
+        showEl("escala-fields-diaconato", false);
+        showEl("escala-fields-padrao", true, "flex");
+        showEl("escala-field-veste-wrap", min === "danca", "block");
+
+        currentEscalaMinistros = parseEscalaMinistros(item.ministros);
+        document.getElementById("inp-escala-novo-ministro").value = "";
+        document.getElementById("inp-escala-vestes").value = item.vestes || "";
+        renderEscalaChips();
+        renderEscalaQuickNames();
+      }
+
+      showEl("modal-escala-day", true, "flex");
+    }
+
+    function renderEscalaChips() {
+      const box = document.getElementById("escala-ministros-chips");
+      box.innerHTML = currentEscalaMinistros.length
+        ? currentEscalaMinistros.map((nome, idx) => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-sky-500/15 border border-sky-400/60 text-xs text-white">
+              ${nome}
+              <button type="button" onclick="removeEscalaMinistroChip(${idx})" class="text-sky-300 hover:text-red-300 font-mono-tech text-[11px]">✕</button>
+            </span>`).join("")
+        : `<span class="text-[11px] font-mono-tech text-slate-500">Nenhum escalado adicionado ainda.</span>`;
+    }
+
+    function renderEscalaQuickNames() {
+      const box = document.getElementById("escala-quick-names");
+      const mapAtual = escalaMap[currentEscalaMinisterio] || {};
+      const allNames = new Set();
+      Object.values(mapAtual).forEach(row => {
+        parseEscalaMinistros(row.ministros).forEach(n => allNames.add(n));
+      });
+      const suggestions = Array.from(allNames).filter(n => !currentEscalaMinistros.includes(n)).slice(0, 12);
+      box.innerHTML = suggestions.length
+        ? suggestions.map(n => `
+            <button type="button" onclick="quickAddEscalaName('${n.replace(/'/g, "\\\\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[11px] text-slate-300">
+              + ${n}
+            </button>`).join("")
+        : "";
+    }
+
+    function quickAddEscalaName(nome) {
+      if (!currentEscalaMinistros.includes(nome)) {
+        currentEscalaMinistros.push(nome);
+        renderEscalaChips();
+        renderEscalaQuickNames();
+      }
+    }
+
+    function addEscalaMinistroChip() {
+      const inp = document.getElementById("inp-escala-novo-ministro");
+      const typed = inp.value.trim();
+      if (!typed) return;
+      parseEscalaMinistros(typed).forEach(nome => {
+        if (!currentEscalaMinistros.includes(nome)) currentEscalaMinistros.push(nome);
+      });
+      inp.value = "";
+      renderEscalaChips();
+      renderEscalaQuickNames();
+      inp.focus();
+    }
+
+    function removeEscalaMinistroChip(idx) {
+      currentEscalaMinistros.splice(idx, 1);
+      renderEscalaChips();
+      renderEscalaQuickNames();
+    }
+
+    function handleEscalaMinistroKey(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addEscalaMinistroChip();
+      }
+    }
+
+    // CHIPS DIACONATO
+    function renderDiacChips(roleKey) {
+      const box = document.getElementById(`diac-chips-${roleKey}`);
+      const list = currentDiaconatoRoles[roleKey] || [];
+      box.innerHTML = list.length
+        ? list.map((nome, idx) => `
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-sky-500/15 border border-sky-400/60 text-xs text-white">
+              ${nome}
+              <button type="button" onclick="removeDiacChip('${roleKey}', ${idx})" class="text-sky-300 hover:text-red-300 font-mono-tech text-[11px]">✕</button>
+            </span>`).join("")
+        : `<span class="text-[11px] font-mono-tech text-slate-500">Vazio</span>`;
+    }
+
+    function addDiacChip(roleKey) {
+      const inp = document.getElementById(`inp-diac-${roleKey}`);
+      const typed = inp.value.trim();
+      if (!typed) return;
+      parseEscalaMinistros(typed).forEach(nome => {
+        if (!currentDiaconatoRoles[roleKey].includes(nome)) currentDiaconatoRoles[roleKey].push(nome);
+      });
+      inp.value = "";
+      renderDiacChips(roleKey);
+      renderDiacQuickNames();
+      inp.focus();
+    }
+
+    function removeDiacChip(roleKey, idx) {
+      currentDiaconatoRoles[roleKey].splice(idx, 1);
+      renderDiacChips(roleKey);
+      renderDiacQuickNames();
+    }
+
+    function handleDiacKey(e, roleKey) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addDiacChip(roleKey);
+      }
+    }
+
+    function renderDiacQuickNames() {
+      const mapDiac = escalaMap.diaconato || {};
+      DIACONATO_ROLES.forEach(r => {
+        const box = document.getElementById(`diac-quick-${r.key}`);
+        if (!box) return;
+        const roleNames = new Set();
+        Object.values(mapDiac).forEach(row => {
+          const dObj = row.diaconato || {};
+          (dObj[r.key] || []).forEach(n => roleNames.add(n));
+        });
+        const currentList = currentDiaconatoRoles[r.key] || [];
+        const suggestions = Array.from(roleNames).filter(n => !currentList.includes(n)).slice(0, 8);
+        box.innerHTML = suggestions.length
+          ? suggestions.map(n => `
+              <button type="button" onclick="quickAssignDiac('${r.key}','${n.replace(/'/g, "\\\\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[10px] text-slate-300">
+                + ${n}
+              </button>`).join("")
+          : "";
+      });
+    }
+
+    function quickAssignDiac(roleKey, nome) {
+      if (!currentDiaconatoRoles[roleKey].includes(nome)) {
+        currentDiaconatoRoles[roleKey].push(nome);
+        renderDiacChips(roleKey);
+        renderDiacQuickNames();
+      }
+    }
+
+    function closeEscalaModal() {
+      showEl("modal-escala-day", false);
+      selectedEscalaIso = null;
+      currentEscalaMinistros = [];
+      currentDiaconatoRoles = { organizacao: [], recepcao: [], apoio_frente: [], mesa: [] };
+    }
+
+    async function persistEscalaRecord(min, targetIso, dataObj) {
+      const observacao = (dataObj.observacao || "").trim();
+      let payload = {
+        ministerio: min,
+        data_iso: targetIso,
+        ministros: "",
+        vestes: "",
+        observacao,
+        dados_json: {},
+        alterado_por: currentMinistro.nome,
+        atualizado_em: new Date().toISOString()
+      };
+
+      if (min === "diaconato") {
+        const roles = dataObj.diaconato || { organizacao: [], recepcao: [], apoio_frente: [], mesa: [] };
+        payload.dados_json = { ...roles, observacao };
+        payload.ministros = DIACONATO_ROLES
+          .filter(r => (roles[r.key] || []).length)
+          .map(r => `${r.label}: ${formatarNomesComE(roles[r.key])}`)
+          .join(" | ");
+      } else {
+        const list = Array.isArray(dataObj.ministrosList)
+          ? dataObj.ministrosList
+          : parseEscalaMinistros(dataObj.ministros || "");
+        payload.ministros = list.join(", ");
+        payload.vestes = min === "danca" ? (dataObj.vestes || "").trim() : "";
+        payload.dados_json = { observacao };
+      }
+
+      let { error } = await sb.from("igreja_escala").upsert(payload, { onConflict: "ministerio,data_iso" });
+
+      if (error && error.message && error.message.includes("no unique or exclusion constraint")) {
+        const fallbackPayload = {
+          data_iso: min === "danca" ? targetIso : `${min}__${targetIso}`,
+          ministros: min === "diaconato" ? JSON.stringify(payload.dados_json) : payload.ministros,
+          vestes: payload.vestes || observacao,
+          alterado_por: currentMinistro.nome,
+          atualizado_em: new Date().toISOString()
+        };
+        const retry = await sb.from("igreja_escala").upsert(fallbackPayload, { onConflict: "data_iso" });
+        error = retry.error;
+      }
+
+      return { error, payload };
+    }
+
+    async function saveEscalaDay(e) {
+      e.preventDefault();
+      if (!isAuthenticated() || !selectedEscalaIso) return;
+      const min = currentEscalaMinisterio;
+      const observacao = document.getElementById("inp-escala-obs").value.trim();
+
+      if (min === "diaconato") {
+        DIACONATO_ROLES.forEach(r => {
+          const pending = document.getElementById(`inp-diac-${r.key}`).value.trim();
+          if (pending) {
+            parseEscalaMinistros(pending).forEach(nome => {
+              if (!currentDiaconatoRoles[r.key].includes(nome)) currentDiaconatoRoles[r.key].push(nome);
+            });
+          }
+        });
+
+        const totalDiac = DIACONATO_ROLES.reduce((acc, r) => acc + currentDiaconatoRoles[r.key].length, 0);
+        if (!totalDiac && !observacao) return deleteEscalaDay();
+
+        const { error, payload } = await persistEscalaRecord(min, selectedEscalaIso, {
+          diaconato: currentDiaconatoRoles,
+          observacao
+        });
+        if (error) return showToast("Erro ao guardar escala: " + error.message);
+
+        await logMinistroAction(`Guardou escala (${ESCALA_META[min].label}) do dia ${selectedEscalaIso}: ${payload.ministros || observacao}`);
+      } else {
+        const pendingText = document.getElementById("inp-escala-novo-ministro").value.trim();
+        if (pendingText) {
+          parseEscalaMinistros(pendingText).forEach(nome => {
+            if (!currentEscalaMinistros.includes(nome)) currentEscalaMinistros.push(nome);
+          });
+        }
+
+        const vestes = min === "danca" ? document.getElementById("inp-escala-vestes").value.trim() : "";
+        if (!currentEscalaMinistros.length && !vestes && !observacao) return deleteEscalaDay();
+
+        const { error } = await persistEscalaRecord(min, selectedEscalaIso, {
+          ministrosList: currentEscalaMinistros,
+          vestes,
+          observacao
+        });
+        if (error) return showToast("Erro ao guardar escala: " + error.message);
+
+        await logMinistroAction(`Guardou escala (${ESCALA_META[min].label}) do dia ${selectedEscalaIso}: ${formatarNomesComE(currentEscalaMinistros)}`);
+      }
+
+      closeEscalaModal();
+      await refreshAllData(false);
+      showToast("Escala guardada e sincronizada.");
+    }
+
+    async function deleteEscalaDay() {
+      if (!isAuthenticated() || !selectedEscalaIso) return;
+      const min = currentEscalaMinisterio;
+      await sb.from("igreja_escala").delete().eq("ministerio", min).eq("data_iso", selectedEscalaIso);
+      await sb.from("igreja_escala").delete().eq("data_iso", min === "danca" ? selectedEscalaIso : `${min}__${selectedEscalaIso}`);
+      await logMinistroAction(`Removeu escala (${ESCALA_META[min].label}) do dia ${selectedEscalaIso}`);
+      closeEscalaModal();
+      await refreshAllData(false);
+      showToast("Dia removido da escala.");
+    }
+
+    // =========================================================================
+    // COPIAR ESCALA DE OUTRO DIA (MODAL DEDICADO)
+    // =========================================================================
+    function openCopyFromCurrentModal() {
+      const originIso = selectedEscalaIso;
+      closeEscalaModal();
+      openCopyDayModal(originIso);
+    }
+
+    function openCopyDayModal(preselectedSourceIso = null) {
+      if (!isAuthenticated()) return;
+      const min = currentEscalaMinisterio;
+      const entries = getScheduledEntriesForMinisterio(min, null);
+
+      if (!entries.length) {
+        return showToast(`Ainda não há dias escalados em ${ESCALA_META[min].label} para copiar.`);
+      }
+
+      document.getElementById("copy-modal-min-label").textContent = ESCALA_META[min].label;
+      const sel = document.getElementById("copy-source-iso");
+      sel.innerHTML = `<option value="">Selecione a data de origem...</option>` +
+        entries.map(([iso, item]) => {
+          const summary = summarizeEscalaItem(item, min);
+          const shortText = summary.length > 48 ? summary.slice(0, 48) + "..." : summary;
+          return `<option value="${iso}">${formatIsoBr(iso)} — ${shortText}</option>`;
+        }).join("");
+
+      if (preselectedSourceIso && entries.some(([iso]) => iso === preselectedSourceIso)) {
+        sel.value = preselectedSourceIso;
+      } else if (entries.length) {
+        sel.value = entries[0][0];
+      }
+
+      document.getElementById("copy-target-date").value = "";
+      document.getElementById("copy-include-obs").checked = true;
+      updateCopySourcePreview();
+      showEl("modal-copy-escala", true, "flex");
+    }
+
+    function closeCopyDayModal() {
+      showEl("modal-copy-escala", false);
+    }
+
+    function updateCopySourcePreview() {
+      const min = currentEscalaMinisterio;
+      const sourceIso = document.getElementById("copy-source-iso").value;
+      const box = document.getElementById("copy-source-preview");
+      const item = (escalaMap[min] || {})[sourceIso];
+      if (!item) {
+        box.textContent = "Selecione uma data de origem para visualizar o conteúdo.";
+        return;
+      }
+      const resumo = summarizeEscalaItem(item, min);
+      const extra = [item.vestes ? `Veste: ${item.vestes}` : "", item.observacao ? `Obs: ${item.observacao}` : ""]
+        .filter(Boolean)
+        .join(" • ");
+      box.textContent = extra ? `${resumo} (${extra})` : resumo;
+    }
+
+    async function submitCopyEscala(e) {
+      e.preventDefault();
+      if (!isAuthenticated()) return;
+      const min = currentEscalaMinisterio;
+      const sourceIso = document.getElementById("copy-source-iso").value;
+      const targetIso = document.getElementById("copy-target-date").value;
+      const includeExtra = document.getElementById("copy-include-obs").checked;
+
+      if (!sourceIso || !targetIso) return showToast("Informe a data de origem e a data de destino.");
+      if (sourceIso === targetIso) return showToast("A data de destino deve ser diferente da origem.");
+
+      const sourceItem = (escalaMap[min] || {})[sourceIso];
+      if (!sourceItem) return showToast("Data de origem não encontrada.");
+
+      const existingTarget = (escalaMap[min] || {})[targetIso];
+      if (hasEscalaContent(existingTarget, min)) {
+        const ok = confirm(`O dia ${formatIsoBr(targetIso)} já possui escala cadastrada. Deseja substituir?`);
+        if (!ok) return;
+      }
+
+      const { error } = await persistEscalaRecord(min, targetIso, {
+        ministros: sourceItem.ministros,
+        diaconato: sourceItem.diaconato,
+        vestes: includeExtra ? sourceItem.vestes : "",
+        observacao: includeExtra ? sourceItem.observacao : ""
+      });
+
+      if (error) return showToast("Erro ao copiar escala: " + error.message);
+
+      await logMinistroAction(`Copiou escala (${ESCALA_META[min].label}) de ${sourceIso} para ${targetIso}`);
+      closeCopyDayModal();
+
+      const [ty, tm] = targetIso.split("-").map(Number);
+      currentViewDate = new Date(ty, tm - 1, 1);
+
+      await refreshAllData(false);
+      showToast(`Escala copiada para ${formatIsoBr(targetIso)}.`);
+    }
+  </script>
+</body>
+</html>
+'''
+
+with open("escalas.html", "w", encoding="utf-8") as f:
+    f.write(escalas_html)
+
+print("escalas.html criado com sucesso! Tamanho:", len(escalas_html))
