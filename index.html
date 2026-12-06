@@ -1,13 +1,18 @@
-escalas_html = '''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SANTUÁRIO DA FÉ — Gestor de Escalas</title>
-  <link rel="icon" type="image/png" href="logo.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="logo.png" />
+  <title>ESCALAS SANTUARIO</title>
+  <link rel="icon" type="image/png" href="icone-escalas.png" />
+  <link rel="shortcut icon" type="image/png" href="icone-escalas.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icone-escalas.png" />
+  <meta name="application-name" content="ESCALAS SANTUARIO" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Escalas — Santuário da Fé" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ESCALAS SANTUARIO" />
+  <meta name="theme-color" content="#090d16" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,7 +67,7 @@ escalas_html = '''<!DOCTYPE html>
       <form onsubmit="submitMinistroLogin(event)" class="bg-slate-950/95 w-full max-w-sm border border-slate-800 p-7 shadow-2xl flex flex-col gap-5">
         <div class="border-b border-slate-800 pb-4">
           <p class="font-mono-tech text-[10px] uppercase tracking-widest text-destaque">// sistema dedicado de escalas</p>
-          <h1 id="login-church-name" class="text-xl font-extrabold uppercase tracking-tight text-white mt-1">SANTUÁRIO DA FÉ</h1>
+          <h1 id="login-church-name" class="text-xl font-extrabold uppercase tracking-tight text-white mt-1">ESCALAS SANTUARIO</h1>
           <p class="text-xs text-slate-400 mt-1">Entre com seu usuário e senha de ministro para gerenciar e sincronizar as escalas.</p>
         </div>
 
@@ -545,7 +550,7 @@ escalas_html = '''<!DOCTYPE html>
 
     function parseEscalaMinistros(str) {
       if (!str) return [];
-      return str.split(/[,;&|/\\n]+/).map(s => s.trim()).filter(Boolean);
+      return str.split(/[,;&|/\n]+/).map(s => s.trim()).filter(Boolean);
     }
 
     function toIsoDate(y, m, d) {
@@ -899,7 +904,7 @@ escalas_html = '''<!DOCTYPE html>
       const suggestions = Array.from(allNames).filter(n => !currentEscalaMinistros.includes(n)).slice(0, 12);
       box.innerHTML = suggestions.length
         ? suggestions.map(n => `
-            <button type="button" onclick="quickAddEscalaName('${n.replace(/'/g, "\\\\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[11px] text-slate-300">
+            <button type="button" onclick="quickAddEscalaName('${n.replace(/'/g, "\\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[11px] text-slate-300">
               + ${n}
             </button>`).join("")
         : "";
@@ -992,7 +997,7 @@ escalas_html = '''<!DOCTYPE html>
         const suggestions = Array.from(roleNames).filter(n => !currentList.includes(n)).slice(0, 8);
         box.innerHTML = suggestions.length
           ? suggestions.map(n => `
-              <button type="button" onclick="quickAssignDiac('${r.key}','${n.replace(/'/g, "\\\\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[10px] text-slate-300">
+              <button type="button" onclick="quickAssignDiac('${r.key}','${n.replace(/'/g, "\\'")}')" class="px-2 py-0.5 bg-slate-900 border border-slate-700 hover:border-sky-400 text-[10px] text-slate-300">
                 + ${n}
               </button>`).join("")
           : "";
@@ -1223,9 +1228,3 @@ escalas_html = '''<!DOCTYPE html>
   </script>
 </body>
 </html>
-'''
-
-with open("escalas.html", "w", encoding="utf-8") as f:
-    f.write(escalas_html)
-
-print("escalas.html criado com sucesso! Tamanho:", len(escalas_html))
